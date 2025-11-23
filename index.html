@@ -1,0 +1,72 @@
+
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Losowanie osób online</title>
+<style>
+    body { font-family: Arial, sans-serif; padding: 20px; max-width: 450px; margin: auto; }
+    textarea { width: 100%; height: 120px; }
+    button { padding: 10px 15px; margin-top: 10px; }
+    #result { margin-top: 20px; font-size: 22px; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>Losowanie osób – wersja online</h1>
+
+<h2>Ustawienie listy (admin)</h2>
+<textarea id="namesInput"></textarea><br>
+<button id="saveList">Zapisz listę</button>
+
+<h2>Losowanie</h2>
+<button id="drawBtn">Wylosuj osobę</button>
+
+<p id="result"></p>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc } 
+  from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAxQn5RAI-5v67l8dLS6Gcc9j77vY-0p3Q",
+  authDomain: "losowanie-online2025.firebaseapp.com",
+  projectId: "losowanie-online2025",
+  storageBucket: "losowanie-online2025.firebasestorage.app",
+  messagingSenderId: "965756585970",
+  appId: "1:965756585970:web:de2f9f250f01613ae70d6b",
+  measurementId: "G-V2RZX6DVSL"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const ref = doc(db, "losowanie", "dane");
+
+document.getElementById("saveList").onclick = async () => {
+    const text = document.getElementById("namesInput").value.trim();
+    const names = text.split(/\n+/).map(n => n.trim()).filter(n => n !== "");
+    await setDoc(ref, { names });
+    document.getElementById("result").innerText = "Lista zapisana!";
+};
+
+document.getElementById("drawBtn").onclick = async () => {
+    const snap = await getDoc(ref);
+    if (!snap.exists()) {
+        document.getElementById("result").innerText = "Brak listy do losowania.";
+        return;
+    }
+    let names = snap.data().names;
+    if (names.length === 0) {
+        document.getElementById("result").innerText = "Wszyscy już zostali wylosowani.";
+        return;
+    }
+    const index = Math.floor(Math.random() * names.length);
+    const selected = names.splice(index, 1)[0];
+    await updateDoc(ref, { names });
+    document.getElementById("result").innerText = "Wylosowano: " + selected;
+};
+</script>
+
+</body>
+</html>
